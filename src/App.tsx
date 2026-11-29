@@ -18,6 +18,10 @@ import {TrophyDefs} from './visuals/TrophyDefs';
 import {useHashRoute} from './hooks/useHashRoute';
 import {SITE_URL, shareEntryFor} from './og/manifest';
 import {trackEvent, trackPageView} from './lib/analytics';
+import {whatIfTeams} from './data/whatIf';
+import {territorySites} from './lib/closest';
+import {loadPopulation, territoryPopulations, type PopulationGrid} from './lib/population';
+import {TerritoryCard, type TerritoryRow} from './components/TerritoryCard';
 
 const PANEL_WIDTH = 400;
 const PANEL_GUTTER = 12;
@@ -114,6 +118,9 @@ export function App() {
   const [isPinMode, setIsPinMode] = useState(() => initialPin() !== null);
   const [locateError, setLocateError] = useState(false);
   const [showClosest, setShowClosest] = useState(() => initialPin() === null && new URLSearchParams(window.location.search).get('closest') === '1');
+  // Closest team: what-if teams switched on (ids from whatIfTeams), kept in the URL.
+  const [whatIfOn, setWhatIfOn] = useState<string[]>(() => (new URLSearchParams(window.location.search).get('whatif') ?? '').split(',').filter(Boolean));
+  const [population, setPopulation] = useState<PopulationGrid | null>(null);
   const [isCreditsOpen, setIsCreditsOpen] = useState(false);
   // Credits load the first time they're opened, then stay mounted so the dialog can animate closed.
   const [hasOpenedCredits, setHasOpenedCredits] = useState(false);
@@ -140,11 +147,38 @@ export function App() {
     else params.delete('pin');
     if (showClosest) params.set('closest', '1');
     else params.delete('closest');
+    const shownWhatIfs = showClosest ? whatIfTeams(league).filter((w) => whatIfOn.includes(w.id)) : [];
+    if (shownWhatIfs.length) params.set('whatif', shownWhatIfs.map((w) => w.id).join(','));
+    else params.delete('whatif');
     const qs = params.toString();
     safely(() => history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`), undefined);
-  }, [league, pin, showClosest]);
+  }, [league, pin, showClosest, whatIfOn]);
 
   const mapCities = useMemo(() => citiesWithTeams(league), [league]);
+
+  // Closest team: territories (with any what-ifs switched on) and the people in each.
+  const whatIfOptions = useMemo(() => whatIfTeams(league), [league]);
+  const activeWhatIfs = useMemo(() => whatIfOptions.filter((w) => whatIfOn.includes(w.id)), [whatIfOptions, whatIfOn]);
+  const sites = useMemo(() => (showClosest ? territorySites(mapCities, league, activeWhatIfs) : []), [showClosest, mapCities, league, activeWhatIfs]);
+  useEffect(() => {
+    if (!showClosest || population) return;
+    let alive = true;
+    loadPopulation().then((g) => alive && setPopulation(g));
+    return () => {
+      alive = false;
+    };
+  }, [showClosest, population]);
+  const territoryRows = useMemo<TerritoryRow[] | null>(() => {
+    if (!population || !sites.length) return null;
+    const people = territoryPopulations(population, sites.map((s) => s.city));
+    let before: Map<string, number> | null = null;
+    if (activeWhatIfs.length) {
+      const base = sites.filter((s) => !s.whatIf);
+      const basePeople = territoryPopulations(population, base.map((s) => s.city));
+      before = new Map(base.map((s, i) => [s.key, basePeople[i]]));
+    }
+    return sites.map((site, i) => ({site, people: people[i], before: before?.get(site.key)})).sort((a, b) => b.people - a.people);
+  }, [population, sites, activeWhatIfs]);
 
   // Pin tool: every city on the map, nearest first, coloured by how far it is (green near,
   // red from about 4,500 km), so a pin far from Canada turns every arc orange and red.
@@ -298,7 +332,28 @@ export function App() {
           trackEvent('drop_pin', {method: 'tap'});
         }}
           showClosest={showClosest}
+          territorySites={sites}
         />
+
+        {showClosest && (
+          // Same spot as the pin card: top-left on desktops, along the bottom on phones.
+          <div
+            className="pointer-events-none absolute"
+            style={isDesktop ? {left: 12, top: PANEL_GUTTER} : {left: 12, right: 12, bottom: bottomInset + 12, transition: 'bottom 200ms ease'}}>
+            <TerritoryCard
+              rows={territoryRows}
+              total={population?.total ?? 1}
+              whatIfs={whatIfOptions}
+              whatIfOn={whatIfOn}
+              onWhatIfChange={(id, on) => {
+                setWhatIfOn((ids) => (on ? [...ids.filter((x) => x !== id), id] : ids.filter((x) => x !== id)));
+                trackEvent('toggle_layer', {layer: `whatif:${id}`, on});
+              }}
+              onOpenCity={openCity}
+              isCompact={!isDesktop}
+            />
+          </div>
+        )}
 
         {isPinMode && (
           // Desktop: top-left corner. Phones: along the bottom (beside the zoom buttons, where they show).
