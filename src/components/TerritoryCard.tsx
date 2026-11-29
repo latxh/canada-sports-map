@@ -1,5 +1,3 @@
-import {useState} from 'react';
-import {Button} from '@astryxdesign/core/Button';
 import {Divider} from '@astryxdesign/core/Divider';
 import {Switch} from '@astryxdesign/core/Switch';
 import {Text} from '@astryxdesign/core/Text';
@@ -15,19 +13,7 @@ export interface TerritoryRow {
   before?: number;
 }
 
-/**
- * The closest-team card: how many people live nearest each team (largest first), and
- * "What if…" switches that add a proposed or former team's territory.
- */
-export function TerritoryCard({
-  rows,
-  total,
-  whatIfs,
-  whatIfOn,
-  onWhatIfChange,
-  onOpenCity,
-  isCompact = false,
-}: {
+interface TerritoryListProps {
   /** Null while the population data loads. */
   rows: TerritoryRow[] | null;
   total: number;
@@ -35,40 +21,57 @@ export function TerritoryCard({
   whatIfOn: string[];
   onWhatIfChange: (id: string, on: boolean) => void;
   onOpenCity: (id: string) => void;
-  /** Phones: full width along the bottom, the top 3 until expanded. */
-  isCompact?: boolean;
-}) {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const limit = isCompact && !isExpanded ? 3 : Infinity;
-  const shown = rows?.slice(0, limit) ?? [];
+}
+
+/**
+ * The closest-team card (desktop, top left): how many people live nearest each team (largest
+ * first), and "What if…" switches that add a proposed or former team's territory. Phones show
+ * the same list in a drawer (TerritoryList inside a BottomSheet).
+ */
+export function TerritoryCard(props: TerritoryListProps) {
   return (
-    <div className={`glass glass-strong card-radius pointer-events-auto py-2 ps-3 pe-2 ${isCompact ? 'w-full' : 'w-72'}`}>
-      <VStack gap={1}>
-        <Text weight="semibold">People nearest each team</Text>
-        {rows === null ? (
-          <Text type="supporting" size="sm">
-            Counting…
-          </Text>
-        ) : (
-          <ol className={`flex flex-col ${isCompact ? '' : 'territory-list'}`}>
-            {shown.map((row) => (
-              <TerritoryRowView key={row.site.key} row={row} share={row.people / total} onOpenCity={onOpenCity} />
-            ))}
-          </ol>
-        )}
-        {isCompact && rows && rows.length > 3 && (
-          <Button size="sm" variant="secondary" width="100%" label={isExpanded ? 'Show fewer' : 'Show more'} onClick={() => setIsExpanded((e) => !e)} />
-        )}
-        {whatIfs.length > 0 && (!isCompact || isExpanded || rows === null || rows.length <= 3) && (
-          <VStack gap={3} className="whatif-switches mt-1">
-            <Divider label="What if…" />
-            {whatIfs.map((w) => (
-              <Switch key={w.id} size="sm" label={w.name} value={whatIfOn.includes(w.id)} onChange={(on) => onWhatIfChange(w.id, on)} />
-            ))}
-          </VStack>
-        )}
-      </VStack>
+    <div className="glass glass-strong card-radius pointer-events-auto w-72 py-2 ps-3 pe-2">
+      <TerritoryList {...props} isScrollCapped />
     </div>
+  );
+}
+
+/** The card's contents: title, every territory, and the what-if switches. */
+export function TerritoryList({
+  rows,
+  total,
+  whatIfs,
+  whatIfOn,
+  onWhatIfChange,
+  onOpenCity,
+  isScrollCapped = false,
+}: TerritoryListProps & {
+  /** The card caps the list's height and scrolls it; a drawer scrolls as a whole. */
+  isScrollCapped?: boolean;
+}) {
+  return (
+    <VStack gap={1}>
+      <Text weight="semibold">People nearest each team</Text>
+      {rows === null ? (
+        <Text type="supporting" size="sm">
+          Counting…
+        </Text>
+      ) : (
+        <ol className={`flex flex-col ${isScrollCapped ? 'territory-list' : ''}`}>
+          {rows.map((row) => (
+            <TerritoryRowView key={row.site.key} row={row} share={row.people / total} onOpenCity={onOpenCity} />
+          ))}
+        </ol>
+      )}
+      {whatIfs.length > 0 && (
+        <VStack gap={3} className="whatif-switches mt-1">
+          <Divider label="What if…" />
+          {whatIfs.map((w) => (
+            <Switch key={w.id} size="sm" label={w.name} value={whatIfOn.includes(w.id)} onChange={(on) => onWhatIfChange(w.id, on)} />
+          ))}
+        </VStack>
+      )}
+    </VStack>
   );
 }
 
