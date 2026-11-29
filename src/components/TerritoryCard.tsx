@@ -61,7 +61,7 @@ export function TerritoryCard({
           <Button size="sm" variant="secondary" width="100%" label={isExpanded ? 'Show fewer' : 'Show more'} onClick={() => setIsExpanded((e) => !e)} />
         )}
         {whatIfs.length > 0 && (!isCompact || isExpanded || rows === null || rows.length <= 3) && (
-          <VStack gap={0.5} className="whatif-switches mt-1">
+          <VStack gap={3} className="whatif-switches mt-1">
             <Divider label="What if…" />
             {whatIfs.map((w) => (
               <Switch key={w.id} size="sm" label={w.name} value={whatIfOn.includes(w.id)} onChange={(on) => onWhatIfChange(w.id, on)} />
