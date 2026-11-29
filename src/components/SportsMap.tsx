@@ -933,6 +933,15 @@ export function SportsMap({
                   const x = transform.applyX(site.x);
                   const y = transform.applyY(site.y);
                   const color = `rgb(${site.rgb.join(' ')})`;
+                  // A returning team's city is already on the map (its former team's marker and
+                  // name), so it only gets the dashed ring, around that marker.
+                  if (markerById.has(site.city.id)) {
+                    return (
+                      <g key={site.key} transform={`translate(${x},${y})`} className="whatif-marker" role="img" aria-label={`What if: ${site.name} in ${site.city.name}`}>
+                        <circle r={10} fill="none" stroke={color} strokeWidth={2} strokeDasharray="3 2.5" />
+                      </g>
+                    );
+                  }
                   return (
                     <g key={site.key} transform={`translate(${x},${y})`} className="whatif-marker" role="img" aria-label={`What if: ${site.name} in ${site.city.name}`}>
                       <circle r={7} fill="var(--map-halo)" fillOpacity={0.85} stroke={color} strokeWidth={2} strokeDasharray="3 2.5" />

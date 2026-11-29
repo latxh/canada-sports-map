@@ -103,14 +103,16 @@ export function voronoiNeighbours(sites: {lat: number; lon: number}[]): Set<numb
   const pts = sites.map((s) => mercator(s.lat, s.lon) as Pt);
   const out = sites.map(() => new Set<number>());
   if (pts.length < 2) return out;
-  const xs = pts.map((p) => p[0]);
-  const ys = pts.map((p) => p[1]);
+  const [bx0, by0] = mercator(CANADA.lat0, CANADA.lon0);
+  const [bx1, by1] = mercator(CANADA.lat1, CANADA.lon1);
+  // Cells must reach across all of Canada (not just the sites' own box), or a border between
+  // regionally clustered sites could be cut off before the Canada test below sees it.
+  const xs = [...pts.map((p) => p[0]), bx0, bx1];
+  const ys = [...pts.map((p) => p[1]), by0, by1];
   const {cells} = voronoiPolygons(pts, [
     [Math.min(...xs), Math.min(...ys)],
     [Math.max(...xs), Math.max(...ys)],
   ]);
-  const [bx0, by0] = mercator(CANADA.lat0, CANADA.lon0);
-  const [bx1, by1] = mercator(CANADA.lat1, CANADA.lon1);
   const inCanada = ([x, y]: Pt) => x >= bx0 && x <= bx1 && y >= by0 && y <= by1;
   const d2 = (a: Pt, b: Pt) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
   cells.forEach((cell, i) => {
