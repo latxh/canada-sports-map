@@ -11,10 +11,9 @@ import type {Topology, GeometryCollection} from 'topojson-specification';
 import {IconButton} from '@astryxdesign/core/IconButton';
 import {ButtonGroup} from '@astryxdesign/core/ButtonGroup';
 import {Icon} from '@astryxdesign/core/Icon';
-import {CITIES, CITY_BY_ID, LEAGUE_ORDER, VENUE_BY_ID, compareTeams, type City, type LeagueId, type Team} from '../data';
+import {CITIES, CITY_BY_ID, LEAGUE_ORDER, VENUE_BY_ID, type City, type LeagueId, type Team} from '../data';
 import {ISOMETRIC_VENUES, isometricThumbUrl, type IsometricArt} from '../data/isometric';
-import {latestEra} from '../lib/venues';
-import {siteColor} from './DitherLayer';
+import type {TerritorySite} from '../lib/closest';
 import {territoryShapes, voronoiPolygons, type Pt} from './territories';
 import {type LatLon, type PinDistance} from './MapTools';
 import {FitIcon, MinusIcon, PlusIcon} from './icons';
@@ -129,6 +128,8 @@ interface Props {
   onDropPin?: (p: LatLon) => void;
   /** Colour the map by its closest team. */
   showClosest?: boolean;
+  /** The closest-team view's territories (cities with a current team, plus any what-if teams). */
+  territorySites?: TerritorySite[];
 }
 
 export interface MapTakeover {
@@ -172,6 +173,7 @@ export function SportsMap({
   pinTargets = [],
   onDropPin,
   showClosest = false,
+  territorySites = [],
 }: Props) {
   const clipId = useId();
   const isTouch = useMediaQuery(TOUCH_QUERY);
@@ -481,19 +483,16 @@ export function SportsMap({
       .filter((m): m is NonNullable<typeof m> => m !== null);
   }, [cities, projection]);
 
-  /** The team each city 'owns' in the closest-team view: its top active team (league order). */
+  /** Each territory's site in map pixels (see territorySites: a city's top current team, or a what-if team). */
   const closestSites = useMemo(() => {
     if (!projection || !showClosest) return [];
-    return cities
-      .map(({city, teams}) => {
-        const active = teams.filter((t) => t.status === 'current').sort(compareTeams);
-        const p = projection([city.lon, city.lat]);
-        if (!active.length || !p) return null;
-        const era = latestEra(active[0]);
-        return {x: p[0], y: p[1], rgb: siteColor(era.colors), city, team: active[0], count: active.length};
+    return territorySites
+      .map((site) => {
+        const p = projection([site.city.lon, site.city.lat]);
+        return p ? {...site, x: p[0], y: p[1]} : null;
       })
       .filter((s): s is NonNullable<typeof s> => s !== null);
-  }, [projection, cities, showClosest]);
+  }, [projection, territorySites, showClosest]);
 
 
   const showDetail = !!detailPaths && !takeover && transform.k >= DETAIL_K;
@@ -763,7 +762,7 @@ export function SportsMap({
                 key={p.id}
                 d={p.d}
                 fill="var(--map-land)"
-                stroke="var(--map-border)"
+                stroke="var(--map-province-border)"
                 strokeWidth={0.8}
                 vectorEffect="non-scaling-stroke"
                 strokeLinejoin="round">
@@ -790,7 +789,11 @@ export function SportsMap({
               <g aria-hidden="true" pointerEvents="none" className="territories">
                 {territories.fills.map((d, i) => {
                   const site = closestSites[i];
-                  return site && d ? <path key={site.city.id} d={d} fill={`rgb(${site.rgb.join(' ')})`} fillOpacity={0.3} /> : null;
+                  if (!site || !d) return null;
+                  // Stronger in dark mode, where a 30% tint over dark land turned murky.
+                  const [a, b] = site.whatIf ? [0.22, 0.34] : [0.3, 0.46];
+                  const rgb = site.rgb.join(' ');
+                  return <path key={site.key} d={d} style={{fill: `light-dark(rgb(${rgb} / ${a}), rgb(${rgb} / ${b}))`}} />;
                 })}
                 {/* Borders in each team's colour, each drawn just inside its own territory so neighbours' sit side by side. */}
                 {territories.borders.map((pieces, i) => {
@@ -798,7 +801,20 @@ export function SportsMap({
                   if (!site || !pieces.length) return null;
                   const o = 0.75 / transform.k;
                   const d = pieces.map((b) => `M${b.a[0] + b.n[0] * o},${b.a[1] + b.n[1] * o}L${b.b[0] + b.n[0] * o},${b.b[1] + b.n[1] * o}`).join('');
-                  return <path key={site.city.id} d={d} stroke={`rgb(${site.rgb.join(' ')})`} strokeOpacity={0.85} strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinecap="butt" fill="none" />;
+                  return (
+                    <path
+                      key={site.key}
+                      d={d}
+                      stroke={`rgb(${site.rgb.join(' ')})`}
+                      strokeOpacity={0.85}
+                      strokeWidth={1.5}
+                      // A what-if territory's border is dashed: it isn't real (yet).
+                      strokeDasharray={site.whatIf ? '5 4' : undefined}
+                      vectorEffect="non-scaling-stroke"
+                      strokeLinecap="butt"
+                      fill="none"
+                    />
+                  );
                 })}
               </g>
             )}
@@ -907,6 +923,40 @@ export function SportsMap({
                 ),
               )}
           </g>
+
+          {/* What-if teams: a dashed ring in the territory's colour and the city's name (italic), not a real city marker. */}
+          {showClosest && !takeover && (
+            <g pointerEvents="none">
+              {closestSites
+                .filter((site) => site.whatIf)
+                .map((site) => {
+                  const x = transform.applyX(site.x);
+                  const y = transform.applyY(site.y);
+                  const color = `rgb(${site.rgb.join(' ')})`;
+                  // A returning team's city is already on the map (its former team's marker and
+                  // name): it only gets the dashed ring, around that marker, or nothing while the
+                  // city is folded into a cluster.
+                  if (markerById.has(site.city.id)) {
+                    const own = placed.clusters.find((c) => c.members.length === 1 && c.head.city.id === site.city.id);
+                    if (!own) return null;
+                    return (
+                      <g key={site.key} transform={`translate(${own.x},${own.y})`} className="whatif-marker" role="img" aria-label={`What if: ${site.name} in ${site.city.name}`}>
+                        <circle r={own.r + 5} fill="none" stroke={color} strokeWidth={2} strokeDasharray="3 2.5" />
+                      </g>
+                    );
+                  }
+                  return (
+                    <g key={site.key} transform={`translate(${x},${y})`} className="whatif-marker" role="img" aria-label={`What if: ${site.name} in ${site.city.name}`}>
+                      <circle r={7} fill="var(--map-halo)" fillOpacity={0.85} stroke={color} strokeWidth={2} strokeDasharray="3 2.5" />
+                      <circle r={2.5} fill={color} />
+                      <text x={12} y={0} dominantBaseline="central" className="city-label whatif-label" fontSize={LABEL_FONT} fontWeight={600}>
+                        {site.city.name}
+                      </text>
+                    </g>
+                  );
+                })}
+            </g>
+          )}
 
           {pin && pinScreen && (
             <g transform={`translate(${pinScreen[0]},${pinScreen[1]})`} className="map-pin" role="img" aria-label={`Pin at ${pin.lat.toFixed(2)}, ${pin.lon.toFixed(2)}`}>

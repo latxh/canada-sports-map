@@ -12,10 +12,17 @@
   :root {
     /* Map palette, derived from system tokens so dark mode follows the theme. */
     --map-water: color-mix(in srgb, var(--color-background-blue) 55%, var(--color-background-body));
-    --map-land: var(--color-background-surface);
-    --map-land-hover: color-mix(in srgb, var(--color-background-surface) 92%, var(--color-text-primary));
-    --map-neighbour: color-mix(in srgb, var(--color-background-body) 70%, var(--color-background-surface));
+    /* Dark mode lifts Canada well clear of its neighbours and the sea (on a phone in dark mode the
+       three were near-black and hard to tell apart). */
+    --map-land: light-dark(var(--color-background-surface), color-mix(in srgb, var(--color-background-surface) 80%, var(--color-text-primary)));
+    --map-land-hover: light-dark(
+      color-mix(in srgb, var(--color-background-surface) 92%, var(--color-text-primary)),
+      color-mix(in srgb, var(--color-background-surface) 72%, var(--color-text-primary))
+    );
+    --map-neighbour: light-dark(color-mix(in srgb, var(--color-background-body) 70%, var(--color-background-surface)), var(--color-background-body));
     --map-border: var(--color-border-emphasized);
+    /* Province lines: in dark mode the lifted land needs a lighter line than the neighbours' outline. */
+    --map-province-border: light-dark(var(--map-border), color-mix(in srgb, var(--color-text-primary) 42%, var(--color-background-surface)));
     --map-label: var(--color-text-primary);
     --map-halo: var(--color-background-surface);
     --map-selected: var(--color-data-categorical-blue);
@@ -167,6 +174,10 @@
     filter: grayscale(1);
     opacity: 0.55;
   }
+  /* What-if teams on the closest-team map: italic, so they read as hypothetical. */
+  .city-label.whatif-label {
+    font-style: italic;
+  }
   .city-label-former {
     fill: var(--color-text-secondary);
   }
@@ -305,6 +316,18 @@
   /* Glass that stays readable over busy map layers (the closest-team dither, arcs). */
   .glass-strong {
     background: color-mix(in srgb, var(--color-background-surface) 90%, transparent);
+  }
+
+  /* Closest-team card: a long list (every city, across all leagues) scrolls. */
+  .territory-list {
+    max-height: min(52vh, 30rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* What-if switches: full-strength labels (the default is a dim grey in dark mode), a little tighter. */
+  .whatif-switches .astryx-switch-label {
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
   }
 
   /* One corner radius for every card inside the panel, matching Astryx cards. */

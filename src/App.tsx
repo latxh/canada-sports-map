@@ -18,6 +18,14 @@ import {TrophyDefs} from './visuals/TrophyDefs';
 import {useHashRoute} from './hooks/useHashRoute';
 import {SITE_URL, shareEntryFor} from './og/manifest';
 import {trackEvent, trackPageView} from './lib/analytics';
+import {whatIfTeams} from './data/whatIf';
+import {territorySites} from './lib/closest';
+import {loadPopulation, territoryPopulations, type PopulationGrid} from './lib/population';
+import {TerritoryCard, TerritoryList, type TerritoryRow} from './components/TerritoryCard';
+import {PanelFrame} from './components/PanelFrame';
+import {Button} from '@astryxdesign/core/Button';
+import {Icon} from '@astryxdesign/core/Icon';
+import {ClosestIcon} from './components/icons';
 
 const PANEL_WIDTH = 400;
 const PANEL_GUTTER = 12;
@@ -114,6 +122,11 @@ export function App() {
   const [isPinMode, setIsPinMode] = useState(() => initialPin() !== null);
   const [locateError, setLocateError] = useState(false);
   const [showClosest, setShowClosest] = useState(() => initialPin() === null && new URLSearchParams(window.location.search).get('closest') === '1');
+  // Closest team: what-if teams switched on (ids from whatIfTeams), kept in the URL.
+  const [whatIfOn, setWhatIfOn] = useState<string[]>(() => (new URLSearchParams(window.location.search).get('whatif') ?? '').split(',').filter(Boolean));
+  const [population, setPopulation] = useState<PopulationGrid | null>(null);
+  // Phones: whether the closest-team drawer is up (it opens with the view).
+  const [isTerritorySheetOpen, setIsTerritorySheetOpen] = useState(true);
   const [isCreditsOpen, setIsCreditsOpen] = useState(false);
   // Credits load the first time they're opened, then stay mounted so the dialog can animate closed.
   const [hasOpenedCredits, setHasOpenedCredits] = useState(false);
@@ -140,11 +153,38 @@ export function App() {
     else params.delete('pin');
     if (showClosest) params.set('closest', '1');
     else params.delete('closest');
+    const shownWhatIfs = showClosest ? whatIfTeams(league).filter((w) => whatIfOn.includes(w.id)) : [];
+    if (shownWhatIfs.length) params.set('whatif', shownWhatIfs.map((w) => w.id).join(','));
+    else params.delete('whatif');
     const qs = params.toString();
     safely(() => history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`), undefined);
-  }, [league, pin, showClosest]);
+  }, [league, pin, showClosest, whatIfOn]);
 
   const mapCities = useMemo(() => citiesWithTeams(league), [league]);
+
+  // Closest team: territories (with any what-ifs switched on) and the people in each.
+  const whatIfOptions = useMemo(() => whatIfTeams(league), [league]);
+  const activeWhatIfs = useMemo(() => whatIfOptions.filter((w) => whatIfOn.includes(w.id)), [whatIfOptions, whatIfOn]);
+  const sites = useMemo(() => (showClosest ? territorySites(mapCities, league, activeWhatIfs) : []), [showClosest, mapCities, league, activeWhatIfs]);
+  useEffect(() => {
+    if (!showClosest || population) return;
+    let alive = true;
+    loadPopulation().then((g) => alive && setPopulation(g));
+    return () => {
+      alive = false;
+    };
+  }, [showClosest, population]);
+  const territoryRows = useMemo<TerritoryRow[] | null>(() => {
+    if (!population || !sites.length) return null;
+    const people = territoryPopulations(population, sites.map((s) => s.city));
+    let before: Map<string, number> | null = null;
+    if (activeWhatIfs.length) {
+      const base = sites.filter((s) => !s.whatIf);
+      const basePeople = territoryPopulations(population, base.map((s) => s.city));
+      before = new Map(base.map((s, i) => [s.key, basePeople[i]]));
+    }
+    return sites.map((site, i) => ({site, people: people[i], before: before?.get(site.key)})).sort((a, b) => b.people - a.people);
+  }, [population, sites, activeWhatIfs]);
 
   // Pin tool: every city on the map, nearest first, coloured by how far it is (green near,
   // red from about 4,500 km), so a pin far from Canada turns every arc orange and red.
@@ -257,7 +297,8 @@ export function App() {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-  const bottomInset = !isDesktop && isPanelOpen ? Math.round(viewportH * 0.62) : 0;
+  // Phones: keep the map clear of whichever drawer is up (a city's panel, or the closest-team list).
+  const bottomInset = isDesktop ? 0 : isPanelOpen ? Math.round(viewportH * 0.62) : showClosest && isTerritorySheetOpen ? Math.round(viewportH * 0.45) : 0;
   const rightInset = isDesktop && isPanelOpen ? PANEL_WIDTH + PANEL_GUTTER * 2 : 0;
   const routeKey = route.kind === 'home' ? 'home' : `${route.kind}:${route.id}`;
   // The panel can run to the top of the screen when it clears the centred controls pill.
@@ -274,6 +315,18 @@ export function App() {
             : takeoverFor(soleCurrentTeam(league)),
     [route, league, isPinMode, showClosest],
   );
+
+  const territoryListProps = {
+    rows: territoryRows,
+    total: population?.total ?? 1,
+    whatIfs: whatIfOptions,
+    whatIfOn,
+    onWhatIfChange: (id: string, on: boolean) => {
+      setWhatIfOn((ids) => (on ? [...ids.filter((x) => x !== id), id] : ids.filter((x) => x !== id)));
+      trackEvent('toggle_layer', {layer: `whatif:${id}`, on});
+    },
+    onOpenCity: openCity,
+  };
 
   return (
     <Theme theme={neutralTheme} mode={appearance}>
@@ -298,7 +351,27 @@ export function App() {
           trackEvent('drop_pin', {method: 'tap'});
         }}
           showClosest={showClosest}
+          territorySites={sites}
         />
+
+        {showClosest && isDesktop && (
+          // Same spot as the pin card: top left.
+          <div className="pointer-events-none absolute" style={{left: 12, top: PANEL_GUTTER}}>
+            <TerritoryCard {...territoryListProps} />
+          </div>
+        )}
+        {showClosest && !isDesktop && !isTerritorySheetOpen && !isPanelOpen && (
+          // The drawer was swiped away: a pill along the bottom brings it back.
+          <div className="pointer-events-none absolute inset-x-0 flex justify-center" style={{bottom: 16}}>
+            <Button
+              className="glass pointer-events-auto rounded-full"
+              variant="ghost"
+              label="People nearest each team"
+              icon={<Icon icon={ClosestIcon} />}
+              onClick={() => setIsTerritorySheetOpen(true)}
+            />
+          </div>
+        )}
 
         {isPinMode && (
           // Desktop: top-left corner. Phones: along the bottom (beside the zoom buttons, where they show).
@@ -338,6 +411,7 @@ export function App() {
               showClosest={showClosest}
               onShowClosestChange={(on) => {
                 setShowClosest(on);
+                if (on) setIsTerritorySheetOpen(true);
                 trackEvent('toggle_layer', {layer: 'closest', on});
                 if (on) leavePinMode();
               }}
@@ -364,6 +438,23 @@ export function App() {
           </aside>
         )}
       </main>
+
+      {!isDesktop && showClosest && (
+        // Phones: the closest-team list is a drawer. Drag it down to a peek of its title to see
+        // the map, or swipe it away (a pill brings it back). It steps aside while a city is open.
+        <BottomSheet
+          label="People nearest each team"
+          isOpen={isTerritorySheetOpen && !isPanelOpen}
+          onOpenChange={setIsTerritorySheetOpen}
+          hasScrim={false}
+          height="45dvh"
+          snapPoints={['84px']}>
+          {/* The same header as a city's drawer: title and a close button. */}
+          <PanelFrame title="People nearest each team" onClose={() => setIsTerritorySheetOpen(false)}>
+            <TerritoryList {...territoryListProps} hasTitle={false} />
+          </PanelFrame>
+        </BottomSheet>
+      )}
 
       {!isDesktop && (
         <BottomSheet
