@@ -1,4 +1,4 @@
-import {Suspense, lazy, useCallback, useEffect, useMemo, useState} from 'react';
+import {Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Theme} from '@astryxdesign/core/theme';
 import {neutralTheme} from '@astryxdesign/theme-neutral/built';
 import {BottomSheet} from '@astryxdesign/core/BottomSheet';
@@ -31,6 +31,8 @@ const PANEL_WIDTH = 400;
 const PANEL_GUTTER = 12;
 /** Height of the floating top controls plus their gutter; the panel and map fit below it. */
 const CHROME_H = 64;
+/** The closest-team drawer's height beyond its contents: its handle and padding. */
+const TERRITORY_SHEET_CHROME = 40;
 // The city and team panels and the credits are their own chunks, loaded when first needed (and
 // prefetched once the map is up). A shared link to a city or team starts fetching straight away.
 // Once loaded, the panels render directly: a lazy component suspends on every first mount,
@@ -127,6 +129,15 @@ export function App() {
   const [population, setPopulation] = useState<PopulationGrid | null>(null);
   // Phones: whether the closest-team drawer is up (it opens with the view).
   const [isTerritorySheetOpen, setIsTerritorySheetOpen] = useState(true);
+  // Its contents' height, so the map can keep clear of it when it's fully open (it hugs them).
+  const [territorySheetContentH, setTerritorySheetContentH] = useState(0);
+  const territorySheetObserver = useRef<ResizeObserver | null>(null);
+  const measureTerritorySheet = useCallback((el: HTMLElement | null) => {
+    territorySheetObserver.current?.disconnect();
+    if (!el) return;
+    territorySheetObserver.current = new ResizeObserver(([entry]) => setTerritorySheetContentH(Math.round(entry.contentRect.height)));
+    territorySheetObserver.current.observe(el);
+  }, []);
   const [isCreditsOpen, setIsCreditsOpen] = useState(false);
   // Credits load the first time they're opened, then stay mounted so the dialog can animate closed.
   const [hasOpenedCredits, setHasOpenedCredits] = useState(false);
@@ -298,7 +309,9 @@ export function App() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
   // Phones: keep the map clear of whichever drawer is up (a city's panel, or the closest-team list).
-  const bottomInset = isDesktop ? 0 : isPanelOpen ? Math.round(viewportH * 0.62) : showClosest && isTerritorySheetOpen ? Math.round(viewportH * 0.45) : 0;
+  // The closest-team drawer hugs its contents (plus its handle and padding), up to 92% of the screen.
+  const territorySheetH = territorySheetContentH ? Math.min(territorySheetContentH + TERRITORY_SHEET_CHROME, viewportH * 0.92) : viewportH * 0.45;
+  const bottomInset = isDesktop ? 0 : isPanelOpen ? Math.round(viewportH * 0.62) : showClosest && isTerritorySheetOpen ? Math.round(territorySheetH) : 0;
   const rightInset = isDesktop && isPanelOpen ? PANEL_WIDTH + PANEL_GUTTER * 2 : 0;
   const routeKey = route.kind === 'home' ? 'home' : `${route.kind}:${route.id}`;
   // The panel can run to the top of the screen when it clears the centred controls pill.
@@ -440,19 +453,24 @@ export function App() {
       </main>
 
       {!isDesktop && showClosest && (
-        // Phones: the closest-team list is a drawer. Drag it down to a peek of its title to see
-        // the map, or swipe it away (a pill brings it back). It steps aside while a city is open.
+        // Phones: the closest-team list is a drawer. Drag it between all of it, a third of the
+        // screen and a peek of its title, or swipe it away (a pill brings it back). It steps aside
+        // while a city is open.
         <BottomSheet
           label="People nearest each team"
           isOpen={isTerritorySheetOpen && !isPanelOpen}
           onOpenChange={setIsTerritorySheetOpen}
           hasScrim={false}
-          height="45dvh"
-          snapPoints={['84px']}>
+          // Fully open it shows everything (up to 92% of the screen); it also rests at a third of
+          // the screen and at a peek of its title, like a map app's sheet.
+          height="hug"
+          snapPoints={['84px', 0.33]}>
           {/* The same header as a city's drawer: title and a close button. */}
-          <PanelFrame title="People nearest each team" onClose={() => setIsTerritorySheetOpen(false)}>
-            <TerritoryList {...territoryListProps} hasTitle={false} />
-          </PanelFrame>
+          <div ref={measureTerritorySheet}>
+            <PanelFrame title="People nearest each team" onClose={() => setIsTerritorySheetOpen(false)}>
+              <TerritoryList {...territoryListProps} hasTitle={false} />
+            </PanelFrame>
+          </div>
         </BottomSheet>
       )}
 
