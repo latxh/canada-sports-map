@@ -103,7 +103,7 @@ function TerritoryRowView({row, share, onOpenCity}: {row: TerritoryRow; share: n
           <Text size="sm" weight="semibold" hasTabularNumbers>
             {formatPeople(people)}
           </Text>
-          <Text size="xsm" type="supporting" hasTabularNumbers className="w-7 text-end">
+          <Text size="xsm" type="supporting" hasTabularNumbers className="w-9 shrink-0 whitespace-nowrap text-end">
             {share >= 0.995 ? '100%' : share < 0.01 ? '<1%' : `${Math.round(share * 100)}%`}
           </Text>
         </span>
