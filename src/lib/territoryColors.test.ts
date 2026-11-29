@@ -20,9 +20,12 @@ describe('territory colours', () => {
     }
   });
 
-  it('CPL: Cavalry FC and Vancouver FC no longer share a red', () => {
+  it('CPL: Cavalry FC keeps its red; Vancouver FC takes its black (charcoal)', () => {
     const sites = territorySites(citiesWithTeams('CPL'), 'CPL');
     const by = Object.fromEntries(sites.map((s) => [s.team!.name, s.rgb]));
+    expect(by['Cavalry FC']).toEqual([200, 16, 46]);
+    const [r, g, b] = by['Vancouver FC'];
+    expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(10);
     expect(colorDifference(by['Cavalry FC'], by['Vancouver FC'])).toBeGreaterThan(0.2);
   });
 

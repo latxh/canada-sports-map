@@ -410,7 +410,8 @@ export function siteColor(colors: string[]): [number, number, number] {
 
 /**
  * Every colour a team's territory could take, with a cost for using it: its usual one
- * (siteColor, free), its other colours (most colourful first), a darker and (unless it's blue) a
+ * (siteColor, free), its own black or grey primary if siteColor passed over it, its other colours
+ * (most colourful first), a darker and (unless it's blue) a
  * lighter shade of the usual one, and last its greys (which read as "nobody's"). The closest-team view picks
  * the cheapest set that keeps neighbours apart (territoryColors).
  */
@@ -423,7 +424,12 @@ export function siteColorCandidates(colors: string[]): {rgb: [number, number, nu
     .sort((a, b) => chroma(b) - chroma(a))
     .map(liftColor);
   const list: {rgb: [number, number, number]; cost: number}[] = [{rgb: first, cost: 0}];
-  others.filter((c) => !isGrey(c)).forEach((rgb, k) => list.push({rgb, cost: 1 + k}));
+  // A team whose own primary is black or grey (siteColor passed over it for something more
+  // colourful) gives way to it first: charcoal is still its colour.
+  const primary = liftColor(colors[0]);
+  const greyPrimary = isGrey(primary) && !isGrey(first);
+  if (greyPrimary) list.push({rgb: primary, cost: 1});
+  others.filter((c) => !isGrey(c)).forEach((rgb, k) => list.push({rgb, cost: (greyPrimary ? 2 : 1) + k}));
   if (sat >= 0.12) {
     list.push({rgb: hslToRgb(h, Math.max(sat, 0.55), 0.3), cost: 4});
     // No pale blues: tinted on the map they read as water.

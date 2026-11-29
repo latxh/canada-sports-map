@@ -14,6 +14,13 @@ const WHAT_IF_FALLBACKS = [
   ...[0.25, 0.5, 0.75].map((l) => ({rgb: hslToRgb(0, 0, l), cost: 11})),
 ];
 
+/**
+ * Teams that always keep their usual territory colour, because it's the one fans know them by
+ * even where the data lists another first (Cavalry FC: red, though its first colour is a dark
+ * green). Their neighbours give way instead.
+ */
+const HOLDS_COLOUR = new Set(['cavalry-fc']);
+
 /** One territory in the closest-team view: a city with a current team, or a what-if team. */
 export interface TerritorySite {
   key: string;
@@ -47,10 +54,13 @@ export function territorySites(cities: {city: City; teams: Team[]}[], league: Le
   // own first and then held, so switching a what-if on never recolours them.
   // A what-if swaps its own greys for a wheel of stock colours, so it always finds one that
   // stands out (it can't recolour the real teams around it) and rarely ends up grey.
-  const options = (s: TerritorySite) =>
-    s.whatIf ? [...siteColorCandidates(s.whatIf.colors).filter((o) => o.cost < 6), ...WHAT_IF_FALLBACKS] : siteColorCandidates(latestEra(s.team!).colors);
+  const options = (s: TerritorySite) => {
+    if (s.whatIf) return [...siteColorCandidates(s.whatIf.colors).filter((o) => o.cost < 6), ...WHAT_IF_FALLBACKS];
+    const own = siteColorCandidates(latestEra(s.team!).colors);
+    return HOLDS_COLOUR.has(s.team!.id) ? own.slice(0, 1) : own;
+  };
   // A big market giving up its colour costs more than a small one doing so.
-  const placed = (s: TerritorySite) => ({lat: s.city.lat, lon: s.city.lon, weight: s.whatIf ? 1 : s.city.rank === 1 ? 3 : s.city.rank === 2 ? 2 : 1});
+  const placed = (s: TerritorySite) => ({lat: s.city.lat, lon: s.city.lon, weight: s.whatIf ? 1 : s.city.rank === 1 ? 4 : s.city.rank === 2 ? 2 : 1});
   const realColors = territoryColors(real.map(placed), real.map(options));
   const colors = extra.length
     ? territoryColors(
