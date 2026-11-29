@@ -22,15 +22,16 @@ export interface WhatIfTeam {
 }
 
 /**
- * Proposed clubs. Colours here are only for the map (neither club has settled colours).
+ * Proposed clubs. Colours here are only for the map (neither club has settled colours): the
+ * first is the usual one, the rest are fallbacks if a neighbour's territory is too alike.
  * - Québec City: the CFL has named it its next expansion market; a team is conditional on a
  *   stadium (Stade TELUS–Université Laval would be the stopgap).
  * - Atlantic Schooners: the 2018–19 bid for a Halifax-area team (a stadium at Shannon Park,
  *   Dartmouth), named after the 1980s expansion team that never played.
  */
 export const PROPOSED_TEAMS: WhatIfTeam[] = [
-  {id: 'cfl-quebec-city', league: 'CFL', cityId: 'quebec-city', name: 'Québec City', colors: ['#7d3cc8', '#ffffff'], kind: 'proposed'},
-  {id: 'cfl-atlantic-schooners', league: 'CFL', cityId: 'halifax', name: 'Atlantic Schooners', colors: ['#0f9d8a', '#ffffff'], kind: 'proposed'},
+  {id: 'cfl-quebec-city', league: 'CFL', cityId: 'quebec-city', name: 'Québec City', colors: ['#7d3cc8', '#e0a526', '#2e9e44', '#c62828'], kind: 'proposed'},
+  {id: 'cfl-atlantic-schooners', league: 'CFL', cityId: 'halifax', name: 'Atlantic Schooners', colors: ['#0f9d8a', '#1d4e89', '#e0a526', '#c62828'], kind: 'proposed'},
 ];
 
 /** The what-ifs for a league: its proposed clubs, then its former teams in cities it has left. */

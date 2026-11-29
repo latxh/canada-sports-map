@@ -378,7 +378,7 @@ function rgbToHsl([r, g, b]: [number, number, number]): [number, number, number]
   return [h * 60, sat, l];
 }
 
-function hslToRgb(h: number, sat: number, l: number): [number, number, number] {
+export function hslToRgb(h: number, sat: number, l: number): [number, number, number] {
   const c = (1 - Math.abs(2 * l - 1)) * sat;
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
   const m = l - c / 2;
@@ -386,18 +386,53 @@ function hslToRgb(h: number, sat: number, l: number): [number, number, number] {
   return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
 }
 
+/** A team colour made to show on the map: greys kept mid-grey, colours saturated and kept mid-light. */
+function liftColor(hex: string): [number, number, number] {
+  const [h, sat, l] = rgbToHsl(hexToRgb(hex));
+  if (sat < 0.12) return hslToRgb(h, sat, Math.min(0.62, Math.max(0.38, l)));
+  return hslToRgb(h, Math.max(sat, 0.55), Math.min(0.6, Math.max(0.42, l)));
+}
+
+const chroma = (hex: string) => {
+  const [r, g, b] = hexToRgb(hex);
+  return Math.max(r, g, b) - Math.min(r, g, b);
+};
+
 /**
  * The team's primary colour, unless it is black, grey or nearly so; then its most colourful
  * one (so black-and-orange teams read as orange). Dark shades are lifted in lightness,
  * keeping their hue, so they show on the map.
  */
 export function siteColor(colors: string[]): [number, number, number] {
-  const chroma = (hex: string) => {
-    const [r, g, b] = hexToRgb(hex);
-    return Math.max(r, g, b) - Math.min(r, g, b);
-  };
   const best = chroma(colors[0]) >= 80 ? colors[0] : colors.reduce((a, b) => (chroma(b) > chroma(a) + 24 ? b : a), colors[0]);
-  const [h, sat, l] = rgbToHsl(hexToRgb(best));
-  if (sat < 0.12) return hslToRgb(h, sat, Math.min(0.62, Math.max(0.38, l)));
-  return hslToRgb(h, Math.max(sat, 0.55), Math.min(0.6, Math.max(0.42, l)));
+  return liftColor(best);
+}
+
+/**
+ * Every colour a team's territory could take, with a cost for using it: its usual one
+ * (siteColor, free), its other colours (most colourful first), a darker and (unless it's blue) a
+ * lighter shade of the usual one, and last its greys (which read as "nobody's"). The closest-team view picks
+ * the cheapest set that keeps neighbours apart (territoryColors).
+ */
+export function siteColorCandidates(colors: string[]): {rgb: [number, number, number]; cost: number}[] {
+  const first = siteColor(colors);
+  const [h, sat] = rgbToHsl(first);
+  const isGrey = (c: [number, number, number]) => rgbToHsl(c)[1] < 0.12;
+  const others = colors
+    .slice()
+    .sort((a, b) => chroma(b) - chroma(a))
+    .map(liftColor);
+  const list: {rgb: [number, number, number]; cost: number}[] = [{rgb: first, cost: 0}];
+  others.filter((c) => !isGrey(c)).forEach((rgb, k) => list.push({rgb, cost: 1 + k}));
+  if (sat >= 0.12) {
+    list.push({rgb: hslToRgb(h, Math.max(sat, 0.55), 0.3), cost: 4});
+    // No pale blues: tinted on the map they read as water.
+    if (h < 180 || h > 250) list.push({rgb: hslToRgb(h, Math.max(sat, 0.55), 0.66), cost: 4});
+  }
+  others.filter(isGrey).forEach((rgb) => list.push({rgb, cost: 6}));
+  const out: typeof list = [];
+  for (const c of list) {
+    if (!out.some((o) => Math.abs(o.rgb[0] - c.rgb[0]) + Math.abs(o.rgb[1] - c.rgb[1]) + Math.abs(o.rgb[2] - c.rgb[2]) < 24)) out.push(c);
+  }
+  return out;
 }
