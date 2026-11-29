@@ -934,11 +934,14 @@ export function SportsMap({
                   const y = transform.applyY(site.y);
                   const color = `rgb(${site.rgb.join(' ')})`;
                   // A returning team's city is already on the map (its former team's marker and
-                  // name), so it only gets the dashed ring, around that marker.
+                  // name): it only gets the dashed ring, around that marker, or nothing while the
+                  // city is folded into a cluster.
                   if (markerById.has(site.city.id)) {
+                    const own = placed.clusters.find((c) => c.members.length === 1 && c.head.city.id === site.city.id);
+                    if (!own) return null;
                     return (
-                      <g key={site.key} transform={`translate(${x},${y})`} className="whatif-marker" role="img" aria-label={`What if: ${site.name} in ${site.city.name}`}>
-                        <circle r={10} fill="none" stroke={color} strokeWidth={2} strokeDasharray="3 2.5" />
+                      <g key={site.key} transform={`translate(${own.x},${own.y})`} className="whatif-marker" role="img" aria-label={`What if: ${site.name} in ${site.city.name}`}>
+                        <circle r={own.r + 5} fill="none" stroke={color} strokeWidth={2} strokeDasharray="3 2.5" />
                       </g>
                     );
                   }
