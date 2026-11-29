@@ -22,6 +22,7 @@ import {whatIfTeams} from './data/whatIf';
 import {territorySites} from './lib/closest';
 import {loadPopulation, territoryPopulations, type PopulationGrid} from './lib/population';
 import {TerritoryCard, TerritoryList, type TerritoryRow} from './components/TerritoryCard';
+import {PanelFrame} from './components/PanelFrame';
 import {Button} from '@astryxdesign/core/Button';
 import {Icon} from '@astryxdesign/core/Icon';
 import {ClosestIcon} from './components/icons';
@@ -448,7 +449,10 @@ export function App() {
           hasScrim={false}
           height="45dvh"
           snapPoints={['84px']}>
-          <TerritoryList {...territoryListProps} />
+          {/* The same header as a city's drawer: title and a close button. */}
+          <PanelFrame title="People nearest each team" onClose={() => setIsTerritorySheetOpen(false)}>
+            <TerritoryList {...territoryListProps} hasTitle={false} />
+          </PanelFrame>
         </BottomSheet>
       )}
 

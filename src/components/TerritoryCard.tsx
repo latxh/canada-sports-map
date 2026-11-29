@@ -45,13 +45,16 @@ export function TerritoryList({
   onWhatIfChange,
   onOpenCity,
   isScrollCapped = false,
+  hasTitle = true,
 }: TerritoryListProps & {
   /** The card caps the list's height and scrolls it; a drawer scrolls as a whole. */
   isScrollCapped?: boolean;
+  /** The drawer shows the title in its panel header instead. */
+  hasTitle?: boolean;
 }) {
   return (
     <VStack gap={1}>
-      <Text weight="semibold">People nearest each team</Text>
+      {hasTitle && <Text weight="semibold">People nearest each team</Text>}
       {rows === null ? (
         <Text type="supporting" size="sm">
           Counting…
