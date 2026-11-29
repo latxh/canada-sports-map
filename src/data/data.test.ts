@@ -61,18 +61,21 @@ describe('dataset integrity', () => {
     expect(count('toronto-maple-leafs')).toBe(13);
     expect(count('edmonton-oilers')).toBe(5);
     expect(count('toronto-argonauts')).toBe(19);
-    expect(count('edmonton-elks')).toBe(14);
+    expect(count('edmonton-elks')).toBe(15);
     expect(count('winnipeg-blue-bombers')).toBe(12);
     expect(count('saskatchewan-roughriders')).toBe(5);
     expect(count('toronto-blue-jays')).toBe(2);
     expect(count('toronto-raptors')).toBe(1);
     expect(count('forge-fc')).toBe(4);
+    expect(count('cavalry-fc')).toBe(2);
+    expect(count('atletico-ottawa')).toBe(1);
     expect(count('toronto-rock')).toBe(7);
     expect(count('calgary-roughnecks')).toBe(3);
     expect(count('edmonton-stingers')).toBe(2);
     expect(count('niagara-river-lions')).toBe(2);
     expect(count('montreal-victoire')).toBe(1);
     expect(count('vancouver-rise-fc')).toBe(1);
+    expect(count('afc-toronto')).toBe(1);
   });
 
   it('has ordered identity eras with valid palettes', () => {
