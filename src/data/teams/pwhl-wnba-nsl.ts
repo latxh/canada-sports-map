@@ -184,7 +184,7 @@ export const NSL_TEAMS: Team[] = [
       {venueId: 'york-lions-stadium', from: 2025},
       {venueId: 'bmo-field', from: 2025},
     ],
-    championships: [],
+    championships: [2026],
     identity: [
       {
         from: 2025,

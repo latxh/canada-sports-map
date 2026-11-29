@@ -77,7 +77,7 @@ export const CFL_TEAMS: Team[] = [
       {name: 'Edmonton Football Team', from: 2020, to: 2021},
     ],
     venues: [{venueId: 'commonwealth-stadium', from: 1978}],
-    championships: [1954, 1955, 1956, 1975, 1978, 1979, 1980, 1981, 1982, 1987, 1993, 2003, 2005, 2015],
+    championships: [1954, 1955, 1956, 1975, 1978, 1979, 1980, 1981, 1982, 1987, 1993, 2003, 2005, 2015, 2026],
     identity: [
       {
         from: 1949,
@@ -373,7 +373,7 @@ export const CPL_TEAMS: Team[] = [
     from: 2019,
     abbr: 'CAV',
     venues: [{venueId: 'atco-field', from: 2019}],
-    championships: [2024],
+    championships: [2024, 2026],
     identity: [
       {
         from: 2019,

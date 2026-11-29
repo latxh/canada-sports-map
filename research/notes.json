@@ -1201,7 +1201,7 @@
    ]
   },
   "edmonton-elks": {
-   "summary": "One of the CFL’s most successful clubs, with 14 Grey Cups including a record five in a row under Hugh Campbell with Warren Moon. The team dropped the Eskimos name in 2020 and became the Elks in 2021.",
+   "summary": "One of the CFL’s most successful clubs, with 15 Grey Cups including a record five in a row under Hugh Campbell with Warren Moon. The team dropped the Eskimos name in 2020, became the Elks in 2021 and won its first Grey Cup as the Elks in 2026.",
    "honours": [
     "Five straight Grey Cups (1978–82), a record."
    ],
@@ -1221,6 +1221,10 @@
     {
      "year": 2021,
      "text": "Become the Elks."
+    },
+    {
+     "year": 2026,
+     "text": "Beat Montréal 37–30 in Calgary for the 113th Grey Cup, the first as the Elks."
     }
    ],
    "identity": [
@@ -1652,7 +1656,7 @@
    ]
   },
   "cavalry-fc": {
-   "summary": "Named for Lord Strathcona’s Horse, a Calgary-based armoured regiment. Cavalry was a regular-season power from the start and won the North Star Cup in 2024 by beating Forge.",
+   "summary": "Named for Lord Strathcona’s Horse, a Calgary-based armoured regiment. Cavalry was a regular-season power from the start, won the North Star Cup in 2024 by beating Forge, and in 2026 became the first club to win the CPL Shield and the North Star Cup in the same season.",
    "honours": [
     "CPL Shield (regular season), including 2026."
    ],
@@ -1667,7 +1671,7 @@
     },
     {
      "year": 2026,
-     "text": "Win the CPL Shield on the last day of the regular season."
+     "text": "Win the CPL Shield on the last day, then beat Atlético Ottawa 3–2 at ATCO Field for the league’s first double."
     }
    ],
    "identity": [
@@ -1810,6 +1814,10 @@
     {
      "year": 2025,
      "text": "Go unbeaten at home and win the first North Star Cup."
+    },
+    {
+     "year": 2026,
+     "text": "Reach a second straight final; lose 3–2 at Cavalry."
     }
    ],
    "identity": [
@@ -2887,10 +2895,10 @@
    ]
   },
   "afc-toronto": {
-   "summary": "Founded in 2023 by seven members of Toronto’s soccer community. AFC Toronto topped the first NSL regular season, lost the 2025 final and returned to the final in 2026. Home games are split between York Lions Stadium and BMO Field.",
+   "summary": "Founded in 2023 by seven members of Toronto’s soccer community. AFC Toronto topped the first NSL regular season, lost the 2025 final and won the 2026 final 1–0 over Montréal. Home games are split between York Lions Stadium and BMO Field.",
    "honours": [
     "Finished first in the 2025 regular season.",
-    "Finalists in 2025; face Montréal in the 2026 final on November 14."
+    "Finalists in 2025; won the 2026 Diana B. Matheson Cup."
    ],
    "milestones": [
     {
@@ -2903,7 +2911,7 @@
     },
     {
      "year": 2026,
-     "text": "Win the semifinal 8–2 on aggregate to reach a second final."
+     "text": "Win the semifinal 8–2 on aggregate, then beat Montréal 1–0 in the final at TD Place in Ottawa."
     }
    ],
    "identity": [
@@ -2922,7 +2930,7 @@
    "summary": "Founded in 2023 by entrepreneurs Isabèle Chevalier and Jean-François Crevier, and officially named Roses FC. The club plays in Laval at Stade Boréale, a modular stadium built on its training ground, and won the 2026 regular season.",
    "honours": [
     "2026 Supporters’ Shield as regular-season champions.",
-    "Face AFC Toronto in the 2026 final on November 14."
+    "Lost the 2026 final 1–0 to AFC Toronto."
    ],
    "milestones": [
     {
@@ -3367,12 +3375,13 @@
   "mcmahon-stadium": {
    "facts": [
     "Built in 103 days in 1960.",
-    "Opening and closing ceremonies of the 1988 Winter Olympics; hosts the 113th Grey Cup on November 15, 2026."
+    "Opening and closing ceremonies of the 1988 Winter Olympics; hosted the 113th Grey Cup on November 15, 2026."
    ]
   },
   "atco-field": {
    "facts": [
-    "A modular soccer stadium built on an equestrian ring at the Spruce Meadows show-jumping venue just south of Calgary."
+    "A modular soccer stadium built on an equestrian ring at the Spruce Meadows show-jumping venue just south of Calgary.",
+    "Hosted the 2026 CPL final, which Cavalry won 3–2 in the snow."
    ]
   },
   "rogers-place": {
