@@ -318,7 +318,7 @@
     background: color-mix(in srgb, var(--color-background-surface) 90%, transparent);
   }
 
-  /* Closest-team card: a long list (every city, across all leagues) scrolls; share bars sit on a faint track. */
+  /* Closest-team card: a long list (every city, across all leagues) scrolls. */
   .territory-list {
     max-height: min(52vh, 30rem);
     overflow-y: auto;
@@ -328,9 +328,6 @@
   .whatif-switches .astryx-switch-label {
     color: var(--color-text-primary);
     font-size: var(--font-size-sm);
-  }
-  .territory-bar {
-    background: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
   }
 
   /* One corner radius for every card inside the panel, matching Astryx cards. */

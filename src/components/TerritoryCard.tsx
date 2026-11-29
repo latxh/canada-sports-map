@@ -41,7 +41,6 @@ export function TerritoryCard({
   const [isExpanded, setIsExpanded] = useState(false);
   const limit = isCompact && !isExpanded ? 3 : Infinity;
   const shown = rows?.slice(0, limit) ?? [];
-  const max = rows?.[0]?.people ?? 1;
   return (
     <div className={`glass glass-strong card-radius pointer-events-auto py-2 ps-3 pe-2 ${isCompact ? 'w-full' : 'w-72'}`}>
       <VStack gap={1}>
@@ -53,7 +52,7 @@ export function TerritoryCard({
         ) : (
           <ol className={`flex flex-col ${isCompact ? '' : 'territory-list'}`}>
             {shown.map((row) => (
-              <TerritoryRowView key={row.site.key} row={row} share={row.people / total} width={row.people / max} onOpenCity={onOpenCity} />
+              <TerritoryRowView key={row.site.key} row={row} share={row.people / total} onOpenCity={onOpenCity} />
             ))}
           </ol>
         )}
@@ -73,7 +72,7 @@ export function TerritoryCard({
   );
 }
 
-function TerritoryRowView({row, share, width, onOpenCity}: {row: TerritoryRow; share: number; width: number; onOpenCity: (id: string) => void}) {
+function TerritoryRowView({row, share, onOpenCity}: {row: TerritoryRow; share: number; onOpenCity: (id: string) => void}) {
   const {site, people, before} = row;
   const color = `rgb(${site.rgb.join(' ')})`;
   const delta = before !== undefined ? people - before : 0;
@@ -84,7 +83,7 @@ function TerritoryRowView({row, share, width, onOpenCity}: {row: TerritoryRow; s
         className="size-2.5 shrink-0 rounded-full"
         style={site.whatIf ? {border: `2px dashed ${color}`, width: 11, height: 11} : {background: color}}
       />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline gap-1.5">
           <Text size="sm" className="min-w-0 flex-1" maxLines={1} style={site.whatIf ? {fontStyle: 'italic'} : undefined}>
             {site.name}
@@ -101,9 +100,6 @@ function TerritoryRowView({row, share, width, onOpenCity}: {row: TerritoryRow; s
           <Text size="xsm" type="supporting" hasTabularNumbers className="w-7 text-end">
             {share >= 0.995 ? '100%' : share < 0.01 ? '<1%' : `${Math.round(share * 100)}%`}
           </Text>
-        </span>
-        <span className="territory-bar block h-1 overflow-hidden rounded-full">
-          <span className="block h-full rounded-full" style={{width: `${Math.max(2, width * 100)}%`, background: color}} />
         </span>
       </span>
     </>
