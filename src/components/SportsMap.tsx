@@ -762,7 +762,7 @@ export function SportsMap({
                 key={p.id}
                 d={p.d}
                 fill="var(--map-land)"
-                stroke="var(--map-border)"
+                stroke="var(--map-province-border)"
                 strokeWidth={0.8}
                 vectorEffect="non-scaling-stroke"
                 strokeLinejoin="round">
@@ -924,7 +924,7 @@ export function SportsMap({
               )}
           </g>
 
-          {/* What-if teams: a dashed ring in the territory's colour and the team's name, not a real city marker. */}
+          {/* What-if teams: a dashed ring in the territory's colour and the city's name (italic), not a real city marker. */}
           {showClosest && !takeover && (
             <g pointerEvents="none">
               {closestSites
@@ -934,11 +934,11 @@ export function SportsMap({
                   const y = transform.applyY(site.y);
                   const color = `rgb(${site.rgb.join(' ')})`;
                   return (
-                    <g key={site.key} transform={`translate(${x},${y})`} className="whatif-marker" role="img" aria-label={`What if: ${site.name}`}>
+                    <g key={site.key} transform={`translate(${x},${y})`} className="whatif-marker" role="img" aria-label={`What if: ${site.name} in ${site.city.name}`}>
                       <circle r={7} fill="var(--map-halo)" fillOpacity={0.85} stroke={color} strokeWidth={2} strokeDasharray="3 2.5" />
                       <circle r={2.5} fill={color} />
                       <text x={12} y={0} dominantBaseline="central" className="city-label whatif-label" fontSize={LABEL_FONT} fontWeight={600}>
-                        {site.name}?
+                        {site.city.name}
                       </text>
                     </g>
                   );

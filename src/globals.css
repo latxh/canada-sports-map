@@ -21,6 +21,8 @@
     );
     --map-neighbour: light-dark(color-mix(in srgb, var(--color-background-body) 70%, var(--color-background-surface)), var(--color-background-body));
     --map-border: var(--color-border-emphasized);
+    /* Province lines: in dark mode the lifted land needs a lighter line than the neighbours' outline. */
+    --map-province-border: light-dark(var(--map-border), color-mix(in srgb, var(--color-text-primary) 42%, var(--color-background-surface)));
     --map-label: var(--color-text-primary);
     --map-halo: var(--color-background-surface);
     --map-selected: var(--color-data-categorical-blue);
@@ -321,6 +323,11 @@
     max-height: min(52vh, 30rem);
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+  /* What-if switches: full-strength labels (the default is a dim grey in dark mode), a little tighter. */
+  .whatif-switches .astryx-switch-label {
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
   }
   .territory-bar {
     background: color-mix(in srgb, var(--color-text-primary) 10%, transparent);

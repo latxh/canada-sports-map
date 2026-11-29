@@ -58,31 +58,16 @@ export function TerritoryCard({
           </ol>
         )}
         {isCompact && rows && rows.length > 3 && (
-          <Button
-            size="sm"
-            variant="ghost"
-            label={isExpanded ? 'Show fewer' : whatIfs.length ? `Show all ${rows.length} · What if…` : `Show all ${rows.length}`}
-            onClick={() => setIsExpanded((e) => !e)}
-          />
+          <Button size="sm" variant="secondary" width="100%" label={isExpanded ? 'Show fewer' : 'Show more'} onClick={() => setIsExpanded((e) => !e)} />
         )}
         {whatIfs.length > 0 && (!isCompact || isExpanded || rows === null || rows.length <= 3) && (
-          <VStack gap={1} className="mt-1">
+          <VStack gap={0.5} className="whatif-switches mt-1">
             <Divider label="What if…" />
             {whatIfs.map((w) => (
-              <Switch
-                key={w.id}
-                size="sm"
-                label={w.name}
-                description={w.note}
-                value={whatIfOn.includes(w.id)}
-                onChange={(on) => onWhatIfChange(w.id, on)}
-              />
+              <Switch key={w.id} size="sm" label={w.name} value={whatIfOn.includes(w.id)} onChange={(on) => onWhatIfChange(w.id, on)} />
             ))}
           </VStack>
         )}
-        <Text type="supporting" size="xsm">
-          Straight-line distance. Population: Kontur 2023 estimate.
-        </Text>
       </VStack>
     </div>
   );

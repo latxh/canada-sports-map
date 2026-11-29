@@ -1,4 +1,4 @@
-import {CITY_BY_ID, TEAMS, compareTeams, yearsLabel, type LeagueFilter, type LeagueId} from './index';
+import {CITY_BY_ID, TEAMS, compareTeams, type LeagueFilter, type LeagueId} from './index';
 
 /**
  * Teams that aren't playing, for the closest-team view's "What if…" switches: each adds a
@@ -14,8 +14,6 @@ export interface WhatIfTeam {
   league: LeagueId;
   cityId: string;
   name: string;
-  /** One line under the name: why it's a what-if. */
-  note: string;
   /** For the territory's colour (siteColor picks the most colourful). */
   colors: string[];
   kind: 'proposed' | 'returning';
@@ -31,8 +29,8 @@ export interface WhatIfTeam {
  *   Dartmouth), named after the 1980s expansion team that never played.
  */
 export const PROPOSED_TEAMS: WhatIfTeam[] = [
-  {id: 'cfl-quebec-city', league: 'CFL', cityId: 'quebec-city', name: 'Québec City', note: 'Expansion candidate', colors: ['#7d3cc8', '#ffffff'], kind: 'proposed'},
-  {id: 'cfl-atlantic-schooners', league: 'CFL', cityId: 'halifax', name: 'Atlantic Schooners', note: 'Proposed for Halifax, 2018–19', colors: ['#0f9d8a', '#ffffff'], kind: 'proposed'},
+  {id: 'cfl-quebec-city', league: 'CFL', cityId: 'quebec-city', name: 'Québec City', colors: ['#7d3cc8', '#ffffff'], kind: 'proposed'},
+  {id: 'cfl-atlantic-schooners', league: 'CFL', cityId: 'halifax', name: 'Atlantic Schooners', colors: ['#0f9d8a', '#ffffff'], kind: 'proposed'},
 ];
 
 /** The what-ifs for a league: its proposed clubs, then its former teams in cities it has left. */
@@ -53,7 +51,6 @@ export function whatIfTeams(league: LeagueFilter): WhatIfTeam[] {
       league,
       cityId: t.cityId,
       name: t.name.replace(/\s*\(.*\)$/, ''),
-      note: `Back again? (${yearsLabel(t.from, t.to)})`,
       colors: t.identity[t.identity.length - 1].colors,
       kind: 'returning' as const,
       teamId: t.id,
